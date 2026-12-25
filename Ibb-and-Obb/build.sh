@@ -24,5 +24,5 @@ python3 gen_exports.py build
 } > build/sites.c
 "$cc" -O2 -Wall -Wno-misleading-indentation -msse2 -mfpmath=sse -mincoming-stack-boundary=2 -c -o build/math.o math.c
 "$cc" -O2 -Wall -Wno-misleading-indentation -shared -static-libgcc -Ibuild -o build/opengl32.dll \
-  proxy.c patch.c build/math.o build/sse.o build/tbl.c build/stubs.S build/proxy.def
+  proxy.c patch.c shader.c build/math.o build/sse.o build/tbl.c build/stubs.S build/proxy.def
 shasum -a 256 build/opengl32.dll
