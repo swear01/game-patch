@@ -14,7 +14,6 @@ int patch_fmod(HMODULE m){
   for(i=0;hkoff[i];i++) if(memcmp(b+hkoff[i],"\x55\x8b\xec",3)) return -3;
   for(i=0;sitefix[i]!=0xffffffffu;i++){ unsigned v; memcpy(&v,sse_begin+sitefix[i],4); v=v-(unsigned)fmimg+(unsigned)b; memcpy(sse_begin+sitefix[i],&v,4); }
   for(i=0;fxoff[i];i++) *fxptr[i]=b+fxoff[i];
-  VirtualProtect(sse_begin,1,PAGE_EXECUTE_READWRITE,&o); FlushInstructionCache(GetCurrentProcess(),0,0);
   for(i=0;hkoff[i];i++){ unsigned char*p=b+hkoff[i]; int r=(unsigned char*)hkptr[i]-(p+5); DWORD o2;
     if(!VirtualProtect(p,5,PAGE_EXECUTE_READWRITE,&o)) return -4; p[0]=0xe9; memcpy(p+1,&r,4); VirtualProtect(p,5,o,&o2); }
   FlushInstructionCache(GetCurrentProcess(),0,0); return done=i; }

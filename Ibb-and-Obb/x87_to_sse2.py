@@ -29,7 +29,7 @@ def gen(a):
   loc=lambda s:'xmm%d'%s if s<6 else mem(s)
   S=set(seen); lab=lambda x:'L%x'%x
   # depth dataflow
-  dep={a:0}; todo=[a]; 
+  dep={a:0}; todo=[a];
   def eff(ad,op):
     if op[0]!='f': return 0
     if op in('fld','fild','fld1','fldz'): return 1
@@ -83,7 +83,7 @@ def gen(a):
     K={0:('add',0),1:('mul',0),4:('sub',0),5:('sub',1),6:('div',0),7:('div',1)}
     if op=='fld':
       if ismem:
-        t=loc(d); 
+        t=loc(d);
         if t.startswith('xmm'): src(t)
         else: src(); E(' movsd %s,xmm7'%t)
       else:
@@ -108,7 +108,7 @@ def gen(a):
         put(d-1-r,s)
     elif op=='fistp':
       if 'DWORD' not in ar: raise Bad('fistp')
-      s=st(0); 
+      s=st(0);
       if 'PTR' in s: E(' movsd xmm7,'+s); s='xmm7'
       E(' cvtpd2dq xmm7,%s\n movd %s,xmm7'%(s,A))
     elif op=='fxch':

@@ -1,8 +1,10 @@
 #!/bin/bash
 # Usage: build.sh GAME_DIR   Builds build/opengl32.dll from this source and the game's own fmodex.dll.
 set -euo pipefail
+game=$(cd "${1:?usage: build.sh GAME_DIR}" && pwd)
 cd "$(dirname "$0")"
-fmod="${1:?usage: build.sh GAME_DIR}/fmodex.dll"
+rm -f build/opengl32.dll
+fmod="$game/fmodex.dll"
 want=ecc66670c7e6798c0dd34909e3911fe29f897d56ac7f2ff48473792abd6061cf
 have=$(shasum -a 256 "$fmod" | cut -d' ' -f1)
 [ "$have" = "$want" ] || { echo "Unsupported fmodex.dll: $have" >&2; exit 1; }

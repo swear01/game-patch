@@ -1,8 +1,9 @@
 #!/bin/bash
 # Usage: test/run.sh GAME_DIR [BOTTLE]   Run build.sh first. Compares original and patched FMOD output.
 set -euo pipefail
+game=$(cd "${1:?usage: test/run.sh GAME_DIR [BOTTLE]}" && pwd)
 cd "$(dirname "$0")/../build"
-game="${1:?usage: test/run.sh GAME_DIR [BOTTLE]}" bottle="${2:-Steam}"
+bottle="${2:-Steam}"
 wine=/Applications/CrossOver.app/Contents/SharedSupport/CrossOver/bin/wine
 cp "$game/fmodex.dll" .
 ffmpeg -v error -y -f lavfi -i "aevalsrc=0.25*sin(2*PI*220*t)+0.1*(random(0)-0.5)|0.3*sin(2*PI*331*t)+0.1*(random(1)-0.5):s=44100:d=20" \

@@ -19,9 +19,9 @@ game="$HOME/Library/Application Support/CrossOver/Bottles/Steam/drive_c/Program 
 ./install.sh install "$game"
 ```
 
-bottle 不叫 `Steam` 時，在最後加上它的名稱。安裝程式會在 bottle 登錄檔為 `ibbobb.exe` 設定使用此 DLL，並停用 Steam overlay。遊戲目錄的 `ibbfix.log` 出現 `fmod: attach, … -> 5` 表示音效補丁已套用。
+bottle 不叫 `Steam` 時，在最後加上它的名稱。安裝程式會在 bottle 登錄檔為 `ibbobb.exe` 設定使用此 DLL，並停用 Steam overlay。遊戲目錄的 `ibbfix.log` 出現 `fmod: attach, 5` 表示音效補丁已套用。
 
-還原：`./install.sh restore "$game"`。
+還原：`./install.sh restore "$game"`。還原會刪除這兩項登錄檔設定，若安裝前已自行設定過，需再手動加回。
 
 ## 驗證
 

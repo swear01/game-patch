@@ -8,8 +8,9 @@ int patch_fmod(HMODULE);
 static unsigned sd=12345; static int fb(float x){ int i; memcpy(&i,&x,4); return i; }
 static float rnd(float a,float b){ sd=sd*1103515245u+12345u; return a+(b-a)*((sd>>8)&0xffff)/65535.0f; }
 /* argv: patch out.wav updates file speakermode */
-int main(int c,char**v){ HMODULE m=LoadLibraryA("fmodex.dll"); void*s=0,*snd[4]={0},*ch[4]={0},*dsp=0; int i,k,n=atoi(v[3]),sm=atoi(v[5]),er[8]={0}; 
-  if(!m) return 1; if(v[1][0]=='1') printf("patched %d\n",patch_fmod(m));
+int main(int c,char**v){ HMODULE m=LoadLibraryA("fmodex.dll"); void*s=0,*snd[4]={0},*ch[4]={0},*dsp=0; int i,k,n,sm,er[8]={0};
+  if(c<6) return 2; n=atoi(v[3]); sm=atoi(v[5]);
+  if(!m) return 1; if(v[1][0]=='1') { i=patch_fmod(m); printf("patched %d\n",i); if(i<=0) return 3; }
   CK(F("FMOD_System_Create")(&s)); CK(F("FMOD_System_SetOutput")(s,5)); CK(F("FMOD_System_SetSpeakerMode")(s,sm)); CK(F("FMOD_System_Init")(s,32,1,v[2]));
   for(k=0;k<4;k++){ int fl=(k&1?0x10:8)|2|0x40; CK(k<2?F("FMOD_System_CreateStream")(s,v[4],fl,0,&snd[k]):F("FMOD_System_CreateSound")(s,v[4],fl,0,&snd[k])); CK(F("FMOD_System_PlaySound")(s,-1,snd[k],0,&ch[k])); }
   CK(F("FMOD_System_CreateDSPByType")(s,17,&dsp)); CK(F("FMOD_System_AddDSP")(s,dsp,0));
