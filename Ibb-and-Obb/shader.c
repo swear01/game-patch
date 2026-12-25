@@ -6,8 +6,10 @@
 #include <stdlib.h>
 typedef void *(__cdecl *CREATE)(void *, int, const char *, int, const char *, const char **);
 typedef void (__cdecl *USE)(void *);
+typedef int (__cdecl *LOAD)(void *); /* passes on whatever it returns */
+#define CG_SOURCE 4112
 struct shader { struct shader *next; void *ctx, *program; int type, profile, idle; unsigned size; char key[]; };
-static struct shader *shaders; static CREATE real_create; static USE real_destroy, real_load, real_destroy_context; static CRITICAL_SECTION lock;
+static struct shader *shaders; static CREATE real_create; static USE real_destroy, real_destroy_context; static LOAD real_load; static CRITICAL_SECTION lock;
 static int compiled, reused, loaded;
 void shader_stats(int *c, int *r, int *l) { *c = compiled; *r = reused; *l = loaded; }
 
@@ -23,7 +25,7 @@ static struct shader *new_key(const char *src, const char *entry, const char **a
 static struct shader **find(void *program) { struct shader **p = &shaders; while (*p && (*p)->program != program) p = &(*p)->next; return p; }
 static void *__cdecl create(void *ctx, int type, const char *src, int profile, const char *entry, const char **args) {
   struct shader *s, *k; void *r;
-  if (!src || !(k = new_key(src, entry, args))) return real_create(ctx, type, src, profile, entry, args);
+  if (type != CG_SOURCE || !src || !(k = new_key(src, entry, args))) return real_create(ctx, type, src, profile, entry, args);
   EnterCriticalSection(&lock);
   for (s = shaders; s; s = s->next)
     if (s->idle && s->size == k->size && s->ctx == ctx && s->type == type && s->profile == profile && !memcmp(s->key, k->key, k->size)) break;
@@ -42,12 +44,12 @@ static void __cdecl destroy(void *program) {
   LeaveCriticalSection(&lock);
 }
 /* From here on the game may change the program, so it is not kept. */
-static void __cdecl load(void *program) {
-  struct shader **p, *s;
+static int __cdecl load(void *program) {
+  struct shader **p, *s; int r;
   EnterCriticalSection(&lock);
   if ((s = *(p = find(program)))) { *p = s->next; free(s); }
-  loaded++; real_load(program);
-  LeaveCriticalSection(&lock);
+  loaded++; r = real_load(program);
+  LeaveCriticalSection(&lock); return r;
 }
 static void __cdecl destroy_context(void *ctx) {
   struct shader **p = &shaders, *s;

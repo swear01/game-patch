@@ -98,6 +98,7 @@ void scan_list(void); __asm__(".globl _scan_list\n_scan_list:\n pushl _list_head
 /* The four loops of 69cb50, which cuts a spawned animation to a time range. They work on that function's frame f:
    f[2] start, f[3] end, f[-2] key times, f[-3] first key, f[-5] last key, f[-4] count, f[-1] destination, f[-9] source. */
 #define F(i) (((float*)f)[i])
+/* The indices are unsigned, as in the original: with one key left it also looks at the one before the first. */
 C void trim_first(int*f){ const float*k=(float*)f[-2]; unsigned i=f[-3],n=f[-5]; float t=F(2); while(i+1<=n&&t>=k[i+1]) i++; f[-3]=i; }
 C void trim_last(int*f){ const float*k=(float*)f[-2]; unsigned i=f[-3],n=f[-5]; float t=F(3); while(n-1>=i&&t<=k[n-1]) n--; f[-5]=n; }
 C void trim_shift(int*f){ float*d=(float*)f[-1],t=F(2); const float*s=(float*)f[-9]; int i,n=f[-4]; for(i=0;i<n;i++) d[i]=s[i]-t; }
