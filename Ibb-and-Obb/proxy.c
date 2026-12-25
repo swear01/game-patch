@@ -30,7 +30,7 @@ static void WINAPI xBD(unsigned t,int s,const void*p,unsigned u){
 static void WINAPI xBS(unsigned t,int o,int s,const void*p){
   if(t==IBO&&cur){ B*b=get(cur,0); if(b&&b->d&&o>=0&&s>=0&&s<=b->size-o&&p) memcpy(b->d+o,p,s); }
   rBS(t,o,s,p); }
-static void WINAPI xDB(int n,const unsigned*ids){ int i; for(i=0;i<n;i++){ B*b=get(ids[i],0); if(b){free(b->d);b->d=0;b->size=0;} if(ids[i]==cur)cur=0; } rDB(n,ids); }
+static void WINAPI xDB(int n,const unsigned*ids){ int i; for(i=0;i<n;i++){ B**p=&bufs[ids[i]&1023],*b; while(*p&&(*p)->id!=ids[i]) p=&(*p)->n; if((b=*p)){*p=b->n;free(b->d);free(b);} if(ids[i]==cur)cur=0; } rDB(n,ids); }
 
 typedef void (WINAPI *DR)(unsigned,unsigned,unsigned,int,unsigned,const void*); static DR rDR;
 typedef void (WINAPI *GN)(int,unsigned*); static GN rGN;
@@ -55,6 +55,7 @@ static void WINAPI xGN(int n,unsigned*ids){ static int z,t; if(n>0)ids[0]=0; rGN
 int patch_fmod(HMODULE);
 PROC WINAPI my_wglGetProcAddress(LPCSTR n){ PROC r=rGP(n); if(!r||!((ULONG_PTR)n>>16)) return r;
 #define H(s,real,T,x) if(!strcmp(n,s)||!strcmp(n,s "ARB")){ real=(T)r; return (PROC)x; }
+  if(!strcmp(n,"glDrawElements")) return (PROC)my_glDrawElements;
   H("glBindBuffer",rBB,BB,xBB) H("glBufferData",rBD,BD,xBD) H("glBufferSubData",rBS,BS,xBS) H("glDeleteBuffers",rDB,DB,xDB) H("glDrawRangeElements",rDR,DR,xDR) if(!strcmp(n,"glGenProgramsARB")){rGN=(GN)r;return (PROC)xGN;}
   return r; }
 BOOL WINAPI DllMain(HINSTANCE h,DWORD why,LPVOID x){ if(why==DLL_PROCESS_ATTACH){ char p[MAX_PATH]; HMODULE m; int i,miss=0;
@@ -62,6 +63,6 @@ BOOL WINAPI DllMain(HINSTANCE h,DWORD why,LPVOID x){ if(why==DLL_PROCESS_ATTACH)
   GetSystemDirectoryA(p,sizeof p-16); strcat(p,"\\opengl32.dll"); m=LoadLibraryA(p); lg("ibb-and-obb proxy: real %s -> %p, self %p\n",p,m,h);
   if(!m||m==(HMODULE)h) return FALSE;
   for(i=0;i<nnames;i++){ tbl[i]=(void*)GetProcAddress(m,names[i]); if(!tbl[i]) miss++; } lg("exports %d missing %d\n",nnames,miss);
-  rDE=(DE)GetProcAddress(m,"glDrawElements"); rGP=(GP)GetProcAddress(m,"wglGetProcAddress"); 
+  rDE=(DE)GetProcAddress(m,"glDrawElements"); rGP=(GP)GetProcAddress(m,"wglGetProcAddress");
   /* ibbobb.exe imports fmodex.dll, so it is mapped by now and no audio thread runs yet. */
   lg("fmod: attach, %d\n",patch_fmod(GetModuleHandleA("fmodex.dll"))); return rDE&&rGP; } return TRUE; }
