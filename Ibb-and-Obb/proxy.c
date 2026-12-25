@@ -63,8 +63,9 @@ static BOOL WINAPI xSW(HDC dc){ static LARGE_INTEGER f,last; static float ms[600
   return r; }
 static void hook_swap(HMODULE m){ unsigned char*b=(unsigned char*)m; IMAGE_NT_HEADERS*nt=(IMAGE_NT_HEADERS*)(b+((IMAGE_DOS_HEADER*)b)->e_lfanew); DWORD o; void**p;
   IMAGE_IMPORT_DESCRIPTOR*d=(IMAGE_IMPORT_DESCRIPTOR*)(b+nt->OptionalHeader.DataDirectory[IMAGE_DIRECTORY_ENTRY_IMPORT].VirtualAddress);
+  if(!nt->OptionalHeader.DataDirectory[IMAGE_DIRECTORY_ENTRY_IMPORT].VirtualAddress) return;
   rSW=(SW)GetProcAddress(GetModuleHandleA("gdi32.dll"),"SwapBuffers"); if(!rSW) return;
-  for(;d->Name;d++) if(!lstrcmpiA((char*)b+d->Name,"gdi32.dll")) for(p=(void**)(b+d->FirstThunk);*p;p++) if(*p==(void*)rSW){ VirtualProtect(p,4,PAGE_READWRITE,&o); *p=(void*)xSW; VirtualProtect(p,4,o,&o); lg("frame statistics on\n"); return; } }
+  for(;d->Name;d++) if(!lstrcmpiA((char*)b+d->Name,"gdi32.dll")) for(p=(void**)(b+d->FirstThunk);*p;p++) if(*p==(void*)rSW){ if(!VirtualProtect(p,4,PAGE_READWRITE,&o)) return; *p=(void*)xSW; VirtualProtect(p,4,o,&o); lg("frame statistics on\n"); return; } }
 PROC WINAPI my_wglGetProcAddress(LPCSTR n){ PROC r=rGP(n); if(!r||!((ULONG_PTR)n>>16)) return r;
 #define H(s,real,T,x) if(!strcmp(n,s)||!strcmp(n,s "ARB")){ real=(T)r; return (PROC)x; }
   if(!strcmp(n,"glDrawElements")) return (PROC)my_glDrawElements;

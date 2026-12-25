@@ -15,9 +15,11 @@ int main(int c,char**v){ static float b[2][80],in[80]; int i,n,k,q,bad=0; LARGE_
   static const char*sig[]={"tp","tsss","tssss","tp","tp","tp","tpp","tpp","tps","tp","tps","tpp","cppp","cppp","cppp","cp","tpi","tp","tp","tpp","tpp","tpp","tpppp","tpp","tpp"};
   HMODULE m=c>1?LoadLibraryExA(v[1],0,DONT_RESOLVE_DLL_REFERENCES):0; if(!m){ printf("cannot load game\n"); return 1; }
   { unsigned short cw=0x27f; __asm__ volatile("fldcw %0"::"m"(cw)); } /* MSVC default: 53-bit; MinGW starts at 64 */
+  { IMAGE_NT_HEADERS*nt=(IMAGE_NT_HEADERS*)((char*)m+((IMAGE_DOS_HEADER*)m)->e_lfanew);
+    if(nt->FileHeader.TimeDateStamp!=EXE_STAMP||nt->OptionalHeader.SizeOfImage!=EXE_SIZE){ printf("different ibbobb.exe build\n"); return 1; } }
   QueryPerformanceFrequency(&f);
   for(k=0;math_hooks[k].rva;k++){ int wrong=0; void*fn[2]={(char*)m+math_hooks[k].rva,math_hooks[k].fn}; double sec[2];
-    for(n=0;n<1000000;n++){ unsigned r[2],off[5]; float s[5]; for(i=0;i<80;i++) in[i]=rf(); for(i=0;i<5;i++){ off[i]=n%4?i*16:(rn()%5)*16; s[i]=rf(); } /* every 4th run may alias */
+    for(n=0;n<1000000;n++){ unsigned r[2],off[5]; float s[5]; for(i=0;i<80;i++) in[i]=rf(); for(i=0;i<5;i++){ off[i]=n%4?i*16:(rn()%17)*4; s[i]=rf(); } /* every 4th run may overlap, also partly */
       for(q=0;q<2;q++){ unsigned a[5]={0}; const char*z=sig[k]+1; memcpy(b[q],in,sizeof in);
         for(i=0;z[i];i++) if(z[i]=='p') a[i]=(unsigned)(b[q]+off[i]); else if(z[i]=='s') memcpy(&a[i],&s[i],4); else a[i]=n&3;
         r[q]=call(fn[q],b[q]+off[4],a); if(math_hooks[k].rva!=0x279f30) r[q]-=(unsigned)b[q]; }
