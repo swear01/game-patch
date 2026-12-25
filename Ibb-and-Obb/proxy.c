@@ -52,20 +52,15 @@ static void WINAPI xDR(unsigned mode,unsigned s,unsigned e,int count,unsigned ty
   if(cur&&p&&rBB){ rBB(IBO,0); rDR(mode,s,e,count,type,p); rBB(IBO,cur); } else rDR(mode,s,e,count,type,idx); }
 static void WINAPI xGN(int n,unsigned*ids){ static int z,t; if(n>0)ids[0]=0; rGN(n,ids); t++;
   if(n>0&&(!ids[0]?z++<5:t<40)) lg("GenPrograms #%d -> %u  prev: [%s] [%s]\n",t,ids[0],last[0],last[1]); }
-int patch_fmod(HMODULE); int patch_math(HMODULE);
+int patch_fmod(HMODULE); int patch_math(HMODULE); int patch_shaders(HMODULE); void shader_stats(int*,int*,int*); int hook_import(HMODULE,const char*,const char*,void*,void*);
 /* With IBBFIX_STATS=1, log frame times every 600 frames. "swap" is the time spent in SwapBuffers, mostly waiting for the display. */
 typedef BOOL (WINAPI *SW)(HDC); static SW rSW;
 static int cmpf(const void*a,const void*b){ float x=*(const float*)a,y=*(const float*)b; return (x>y)-(x<y); }
 static BOOL WINAPI xSW(HDC dc){ static LARGE_INTEGER f,last; static float ms[600]; static double swap,sum; static int n,late; LARGE_INTEGER a,b; BOOL r; float t;
   QueryPerformanceCounter(&a); r=rSW(dc); QueryPerformanceCounter(&b); if(!f.QuadPart){ QueryPerformanceFrequency(&f); last=b; return r; }
   t=(float)((b.QuadPart-last.QuadPart)*1000.0/f.QuadPart); last=b; ms[n++]=t; sum+=t; swap+=(b.QuadPart-a.QuadPart)*1000.0/f.QuadPart; late+=t>25;
-  if(n==600){ qsort(ms,n,sizeof*ms,cmpf); if(lf){ fprintf(lf,"frames: %.1f fps, median %.1f ms, 99%% %.1f, worst %.1f, over 25 ms: %d/600, work %.1f, swap %.1f\n",600000/sum,ms[300],ms[594],ms[599],late,(sum-swap)/600,swap/600); fflush(lf); } n=late=0; sum=swap=0; }
+  if(n==600){ qsort(ms,n,sizeof*ms,cmpf); if(lf){ fprintf(lf,"frames: %.1f fps, median %.1f ms, 99%% %.1f, worst %.1f, over 25 ms: %d/600, work %.1f, swap %.1f\n",600000/sum,ms[300],ms[594],ms[599],late,(sum-swap)/600,swap/600); { int c,u,x; shader_stats(&c,&u,&x); fprintf(lf,"shaders: %d compiled, %d reused, %d loaded\n",c,u,x); } fflush(lf); } n=late=0; sum=swap=0; }
   return r; }
-static void hook_swap(HMODULE m){ unsigned char*b=(unsigned char*)m; IMAGE_NT_HEADERS*nt=(IMAGE_NT_HEADERS*)(b+((IMAGE_DOS_HEADER*)b)->e_lfanew); DWORD o; void**p;
-  IMAGE_IMPORT_DESCRIPTOR*d=(IMAGE_IMPORT_DESCRIPTOR*)(b+nt->OptionalHeader.DataDirectory[IMAGE_DIRECTORY_ENTRY_IMPORT].VirtualAddress);
-  if(!nt->OptionalHeader.DataDirectory[IMAGE_DIRECTORY_ENTRY_IMPORT].VirtualAddress) return;
-  rSW=(SW)GetProcAddress(GetModuleHandleA("gdi32.dll"),"SwapBuffers"); if(!rSW) return;
-  for(;d->Name;d++) if(!lstrcmpiA((char*)b+d->Name,"gdi32.dll")) for(p=(void**)(b+d->FirstThunk);*p;p++) if(*p==(void*)rSW){ if(!VirtualProtect(p,4,PAGE_READWRITE,&o)) return; *p=(void*)xSW; VirtualProtect(p,4,o,&o); lg("frame statistics on\n"); return; } }
 PROC WINAPI my_wglGetProcAddress(LPCSTR n){ PROC r=rGP(n); if(!r||!((ULONG_PTR)n>>16)) return r;
 #define H(s,real,T,x) if(!strcmp(n,s)||!strcmp(n,s "ARB")){ real=(T)r; return (PROC)x; }
   if(!strcmp(n,"glDrawElements")) return (PROC)my_glDrawElements;
@@ -81,4 +76,5 @@ BOOL WINAPI DllMain(HINSTANCE h,DWORD why,LPVOID x){ if(why==DLL_PROCESS_ATTACH)
   lg("fmod: attach, %d\n",patch_fmod(GetModuleHandleA("fmodex.dll")));
   /* Set IBBFIX_NOMATH=1 to compare against the original code. */
   if(!getenv("IBBFIX_NOMATH")) lg("math: %d\n",patch_math(GetModuleHandleA(0)));
-  if(getenv("IBBFIX_STATS")) hook_swap(GetModuleHandleA(0)); return rDE&&rGP; } return TRUE; }
+  if(!getenv("IBBFIX_NOSHADERCACHE")) lg("shader cache: %d\n",patch_shaders(GetModuleHandleA(0)));
+  if(getenv("IBBFIX_STATS")) lg("frame statistics: %d\n",hook_import(GetModuleHandleA(0),"gdi32.dll","SwapBuffers",xSW,&rSW)); return rDE&&rGP; } return TRUE; }
