@@ -1,0 +1,33 @@
+# ibb & obb
+
+讓 Steam Windows 版（App 95400）能在 Apple Silicon Mac 的 CrossOver 上執行。Mac 原生版只有 32 位元，新版 macOS 無法開啟。補丁是放在遊戲目錄的 `opengl32.dll`，不改動遊戲原有檔案。
+
+- **黑屏**：遊戲刪除並重用 index buffer 後，Apple 的 OpenGL 驅動會讀到錯誤的索引而崩潰，之後 shader 全部建立失敗。`proxy.c` 保留一份索引副本，繪圖時直接從記憶體傳入。
+- **音樂雜音與高 CPU**：`fmodex.dll` 的殘響和 MPEG 解碼使用 x87 指令，經 Rosetta 轉譯後來不及算完。`x87_to_sse2.py` 將其中五個函式轉成 SSE2，`patch.c` 在載入時接上。
+
+## 建置與安裝
+
+需要 CrossOver、Python 3 和 mingw-w64（`brew install mingw-w64`）。`build.sh` 只接受以下版本的 `fmodex.dll`，產物內含由它轉譯的程式碼，因此只在本機建置，不隨 repo 散布。
+
+- `fmodex.dll` SHA-256 `ecc66670c7e6798c0dd34909e3911fe29f897d56ac7f2ff48473792abd6061cf`
+
+關閉遊戲後執行：
+
+```bash
+game="$HOME/Library/Application Support/CrossOver/Bottles/Steam/drive_c/Program Files (x86)/Steam/steamapps/common/ibbandobb"
+./build.sh "$game"
+./install.sh install "$game"
+```
+
+bottle 不叫 `Steam` 時，在最後加上它的名稱。安裝程式會在 bottle 登錄檔為 `ibbobb.exe` 設定使用此 DLL，並停用 Steam overlay。遊戲目錄的 `ibbfix.log` 出現 `fmod: attach, … -> 5` 表示音效補丁已套用。
+
+還原：`./install.sh restore "$game"`。
+
+## 驗證
+
+環境為 M5 MacBook Air、macOS 27.2.1、CrossOver 26.3。
+
+- 遊戲可進入主選單和關卡，沒有黑屏，使用者確認雜音消失。
+- 遊戲 CPU 由約 4.6 核降至 1.4–1.8 核，兩次量測的場景不同。
+- `./test/run.sh "$game"`（另需 ffmpeg）以單、雙聲道 MP3 和三種喇叭模式，隨機改變音量、聲道、3D 位置及殘響參數，原版與補丁的輸出逐點相同。殘響與解碼函式仍有少數分支未執行到。
+- 尚未驗證從 Steam 的開始按鈕啟動，實測皆為直接執行 `ibbobb.exe`。

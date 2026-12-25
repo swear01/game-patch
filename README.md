@@ -6,6 +6,7 @@
 | --- | --- |
 | [Click Mage](Click-Mage/) | Unity 本機遊戲 API、批次搬運、安裝與還原程式。 |
 | [Cypher](Cypher/) | Unity 輔助補丁和本機安裝程式。 |
+| [ibb & obb](Ibb-and-Obb/) | Apple Silicon Mac 以 CrossOver 執行時的黑屏、音樂雜音與高 CPU 修正。 |
 | [Idle Spiral](Idle-Spiral/) | OpenSpeedy 補丁歷史與原始碼入口。可下載[既有發行版](https://github.com/swear01/idle-spiral-openspeedy-patch/releases/tag/archive-2026-10-24)。 |
 | [Kin and Quarry](Kin-and-Quarry/) | Godot 控制腳本、自動採集及引擎實驗。 |
 | [Max Manos](Max-Manos/) | Draw 跳幀實驗與從原版檔案重建的工具。 |
